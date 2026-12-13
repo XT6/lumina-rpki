@@ -155,7 +155,7 @@ roa:
 ```
 
 - **`--brief`:** leaves out key identifiers, public keys, signatures, digests, signer details and manifest hashes. It keeps validity dates, names, resources, URIs, ROA prefixes, manifest file names and CRL revocations.
-- **Formats:** `.cer`, `.crl`, `.mft` and `.roa` print in full. `.gbr`, `.sig` and `.tak` print their envelope; their contents come in M9.
+- **Formats:** `.cer`, `.crl`, `.mft` and `.roa` print in full. `.gbr`, `.sig` and `.tak` print their envelope. RSC and TAK contents come in M9; Ghostbusters records aren't supported for now (D-051).
 - **What it shows:** what each file contains. It doesn't validate. A file that fails to decode is reported with the layer that failed (DER, ASN.1, envelope, eContent, type).
 - **Exit codes:** `0` success, `1` a file failed to decode, `2` usage error.
 
