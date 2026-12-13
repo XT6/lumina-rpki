@@ -57,6 +57,10 @@ Milestone-scoped decisions (such as which ASN.1 compiler to use, or how to treat
 | [D-047](#d-047-lumina-clean-empties-the-cache-after-confirmation) | `lumina clean` empties the cache, after confirmation | 2026-11-18 | #226 |
 | [D-048](#d-048-the-sync-summary-gives-every-rrdp-repository-a-line) | The sync summary gives every RRDP repository a line | 2026-11-18 | #233 |
 | [D-049](#d-049-lumina-vrps-prints-its-summary-on-stdout-with---output) | `lumina vrps` prints its summary on stdout with `--output` | 2026-11-19 | #239 |
+| [D-050](#d-050-tak-and-rsc-fixtures-come-from-a-test-only-signer) | TAK and RSC fixtures come from a test-only signer; Barry support is a nice to have | 2026-12-13 | #252, #248 |
+| [D-051](#d-051-ghostbusters-records-are-not-supported-for-now) | Ghostbusters records are not supported for now | 2026-12-13 | #252, #249 |
+| [D-052](#d-052-tak-key-rollover-only-warns) | TAK key rollover only warns (RFC 9691 §4.1) | 2026-12-13 | #252, #250, #251 |
+| [D-053](#d-053-lumina-rsc-verifies-files-against-an-rsc-offline) | `lumina rsc` verifies files against an RSC, offline | 2026-12-13 | #252, #260 |
 
 ## D-001: CLI model
 
@@ -618,3 +622,35 @@ Milestone-scoped decisions (such as which ASN.1 compiler to use, or how to treat
   ```
 - **Why:** the maintainer missed the sync report with `lumina vrps --sync --output`, while `lumina sync` shows it on stdout; with the VRPs in a file, stdout is free. Then nothing said that the sync had been skipped for `--max-age`. A summary on stdout without `--output` would corrupt `lumina vrps > vrps.csv` and pipes.
 - **Where:** maintainer, 2026-11-19 ("they should go to stdout in both cases", refined to the `--output` case; "not seeing the reports", found to be `--max-age`); #239. Refines D-036 for `lumina vrps`.
+
+## D-050: TAK and RSC fixtures come from a test-only signer
+
+- **Date:** 2026-12-13
+- **Decision:** M9's Trust Anchor Key (`.tak`) and RPKI Signed Checklist (`.sig`) fixtures come from a test-only Elixir signer in `test/support/` (#254). Adding these types to Barry is a nice to have (#248), and M9 doesn't wait for it.
+- **Why:** Barry writes only `.cer`, `.crl`, `.mft`, `.roa` and `.asa`. Its fixtures don't keep private keys, so a test can't sign an object into a Barry tree afterwards. Barry changes have waited long before (#52).
+- **Where:** maintainer, 2026-12-13, in M9 planning ("Those are nice to haves for Barry, record them as so. For now, we'll have to make-do."); #252.
+
+## D-051: Ghostbusters records are not supported for now
+
+- **Date:** 2026-12-13
+- **Decision:** Lumina doesn't decode, profile or list Ghostbusters records (RFC 6493). A `.gbr` listed on a manifest is still checked as a signed object (the RFC 6488 envelope and its EE certificate), as before; its vCard payload isn't read. The milestone dropped them from M9, and #249 keeps the work in the Backlog.
+- **Why:** almost no one publishes them, and the IETF has discussed deprecating them.
+- **Where:** maintainer, 2026-12-13, in M9 planning ("we are not going to support them for the time being. No one uses them and even the IETF has discussed deprecating them."); #252.
+
+## D-052: TAK key rollover only warns
+
+- **Date:** 2026-12-13
+- **Decision:** Lumina implements RFC 9691's manual mode (§4.1). It validates the TA's TAK (§2.3), verifies a successor key it announces during `lumina sync`, keeps the 30-day acceptance timer per TA in the cache, and warns when a successor is first verified, when its acceptance period has passed, and when it fails to verify. It never edits the TAL files or switches keys by itself. The automatic transition (§4, #250) and TAK-to-TAL conversion (§7, #251) are in the Backlog.
+- **Why:** the TALs in `tals/` are byte-exact copies and never edited (D-004). An automatic transition would need an override in the cache or a change to D-004, and it isn't needed to act on a rollover. §7 is optional.
+- **Where:** maintainer, 2026-12-13, in M9 planning ("Warn only seems fair for now"; TAK-to-TAL conversion to the Backlog); #252.
+
+## D-053: `lumina rsc` verifies files against an RSC, offline
+
+- **Date:** 2026-12-13
+- **Decision:** RSC verification (RFC 9323) is a command, `lumina rsc [--cache DIR] [--tal FILE]... [--now TIME] [--no-names] RSC FILE...` (D-001), implemented in #260:
+  - **Offline:** it validates the RSC's EE certificate against the synced cache, as `lumina validate` does, and fetches nothing.
+  - **Matching:** files match checklist entries by name and hash. `--no-names` is §5's filename-unaware mode, matching by hash only.
+  - **Unused entries:** a checklist entry that no file given matched gets a warning.
+  - **Exit codes:** 0 when every file verifies, 1 when the RSC or any file fails, 2 on a usage error.
+- **Why:** it follows the CLI model and the offline model of `lumina validate` and `lumina vrps`. A sync is a separate, explicit step (D-037).
+- **Where:** maintainer, 2026-12-13, in M9 planning (accepted the proposed interface); #252.
